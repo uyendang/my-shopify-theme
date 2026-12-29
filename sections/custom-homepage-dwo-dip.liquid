@@ -1,4 +1,3 @@
-{% assign raw_skus = section.settings.sku_list | replace: ' ', '' | newline_to_br | split: '<br />' %}
 {% assign source_collection = collections[section.settings.source_collection] | default: collections['dwo-dip'] %}
 
 <div class="dwo-dip-section" id="dwo-dip-{{ section.id }}">
@@ -12,92 +11,72 @@
     {% endif %}
 
     <div class="dwo-dip-grid">
-      {% assign shown_count = 0 %}
-
-      {% if source_collection != blank %}
+      {% if source_collection != blank and source_collection.products.size > 0 %}
         {% paginate source_collection.products by 250 %}
           {% for product in source_collection.products %}
-            {% assign matched_variant = nil %}
-
-            {% for variant in product.variants %}
-              {% assign v_sku = variant.sku | strip %}
-              {% if v_sku != blank and raw_skus contains v_sku %}
-                {% assign matched_variant = variant %}
-                {% break %}
-              {% endif %}
-            {% endfor %}
-
-            {% if matched_variant != nil %}
-              {% assign shown_count = shown_count | plus: 1 %}
-              <div class="dwo-dip-card" data-product-id="{{ product.id }}" data-sku="{{ matched_variant.sku | escape }}">
-                <div class="dwo-dip-card-inner">
-                  <a href="{{ matched_variant.url | default: product.url }}" class="dwo-dip-card-link">
-                    <div class="dwo-dip-image-wrapper">
-                      {% if matched_variant.featured_image != blank %}
-                        <img
-                          src="{{ matched_variant.featured_image | image_url: width: 400 }}"
-                          alt="{{ product.title | escape }}"
-                          width="{{ matched_variant.featured_image.width }}"
-                          height="{{ matched_variant.featured_image.height }}"
-                          loading="lazy"
-                        >
-                      {% elsif product.featured_image != blank %}
-                        <img
-                          src="{{ product.featured_image | image_url: width: 400 }}"
-                          alt="{{ product.title | escape }}"
-                          width="{{ product.featured_image.width }}"
-                          height="{{ product.featured_image.height }}"
-                          loading="lazy"
-                        >
-                      {% else %}
-                        {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
-                      {% endif %}
-                    </div>
-
-                    <div class="dwo-dip-product-info">
-                      <span class="dwo-dip-product-title">{{ product.title }}</span>
-                      <span class="dwo-dip-product-sku">SKU: {{ matched_variant.sku }}</span>
-
-                      {% if customer %}
-                        <span class="dwo-dip-product-price">{{ matched_variant.price | money }}</span>
-                      {% endif %}
-                    </div>
-                  </a>
-
-                  {% if customer %}
-                    <div class="dwo-dip-card-action">
-                      <button
-                        type="button"
-                        class="atc-btn-submit custom-add-btn"
-                        {% if matched_variant.available %}
-                          onclick="addToCart(this, '{{ matched_variant.id }}', 1)"
-                        {% else %}
-                          disabled
-                        {% endif %}
+            <div class="dwo-dip-card" data-product-id="{{ product.id }}">
+              <div class="dwo-dip-card-inner">
+                <a href="{{ product.url }}" class="dwo-dip-card-link">
+                  <div class="dwo-dip-image-wrapper">
+                    {% if product.featured_image != blank %}
+                      <img
+                        src="{{ product.featured_image | image_url: width: 400 }}"
+                        alt="{{ product.title | escape }}"
+                        width="{{ product.featured_image.width }}"
+                        height="{{ product.featured_image.height }}"
+                        loading="lazy"
                       >
-                        <span class="btn-text">
-                          {% if matched_variant.available %}ADD TO CART{% else %}SOLD OUT{% endif %}
-                        </span>
-                        <span class="btn-spinner"></span>
-                      </button>
-                    </div>
-                  {% endif %}
-                </div>
+                    {% else %}
+                      {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+                    {% endif %}
+                  </div>
+
+                  <div class="dwo-dip-product-info">
+                    <span class="dwo-dip-product-title">{{ product.title }}</span>
+
+                    {% if customer %}
+                      <span class="dwo-dip-product-price">{{ product.price | money }}</span>
+                    {% endif %}
+                  </div>
+                </a>
+
+                {% if customer %}
+                  <div class="dwo-dip-card-action">
+                    <button
+                      type="button"
+                      class="atc-btn-submit custom-add-btn"
+                      {% if product.available %}
+                        onclick="addToCart(this, '{{ product.selected_or_first_available_variant.id }}', 1)"
+                      {% else %}
+                        disabled
+                      {% endif %}
+                    >
+                      <span class="btn-text">
+                        {% if product.available %}ADD TO CART{% else %}SOLD OUT{% endif %}
+                      </span>
+                      <span class="btn-spinner"></span>
+                    </button>
+                  </div>
+                {% endif %}
               </div>
-            {% endif %}
+            </div>
           {% endfor %}
         {% endpaginate %}
+      {% else %}
+        <p class="dwo-dip-empty-msg">Select a collection with active products in the Theme Editor.</p>
       {% endif %}
     </div>
-
-    {% if shown_count == 0 %}
-      <p class="dwo-dip-empty-msg">No active products matched the SKU list in the DWO DIP collection.</p>
-    {% endif %}
 
     {% if section.settings.btn_link != blank and section.settings.btn_text != blank %}
       <div class="dwo-dip-btn-wrapper">
         <a href="{{ section.settings.btn_link }}" class="dwo-dip-see-all-btn">
           {{ section.settings.btn_text }}
+        </a>
+      </div>
+    {% elsif source_collection != blank and section.settings.show_collection_btn %}
+      <div class="dwo-dip-btn-wrapper">
+        <a href="{{ source_collection.url }}" class="dwo-dip-see-all-btn">
+          See All {{ source_collection.title }} Products →
         </a>
       </div>
     {% endif %}
@@ -126,7 +105,7 @@
   .dwo-dip-subheading {
     font-size: 15px;
     color: #777777;
-    margin: 0 0 32px 0;
+    margin: 0 0 35px 0;
   }
 
   .dwo-dip-grid {
@@ -194,22 +173,14 @@
     font-weight: 500;
     color: #1a1a1a;
     line-height: 1.4;
-    display: -webkit-box;
-    -webkit-line-clamp: 2;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-    margin-bottom: 4px;
-  }
-
-  .dwo-dip-product-sku {
     display: block;
-    font-size: 11px;
-    color: #888888;
     margin-bottom: 4px;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
   }
 
   .dwo-dip-product-price {
-    display: block;
     font-size: 14px;
     color: #666666;
     font-weight: 500;
@@ -220,6 +191,7 @@
     background-color: #ffffff;
   }
 
+  /* Matches Multi-Res Banner Carousel ATC button */
   .dwo-dip-section .atc-btn-submit {
     width: 100%;
     height: 44px;
@@ -273,9 +245,11 @@
   }
 
   .dwo-dip-empty-msg {
+    grid-column: 1 / -1;
+    text-align: center;
     font-size: 14px;
-    color: #888888;
-    margin-top: 20px;
+    color: #777777;
+    margin: 20px 0;
   }
 
   .dwo-dip-btn-wrapper {
@@ -283,6 +257,7 @@
     text-align: center;
   }
 
+  /* Matches How-To Video Preview button */
   .dwo-dip-see-all-btn {
     display: inline-block;
     padding: 12px 30px;
@@ -292,7 +267,7 @@
     border-radius: 25px;
     font-weight: 500;
     font-size: 14px;
-    transition: background-color 0.3s ease;
+    transition: background-color 0.30s ease;
   }
 
   .dwo-dip-see-all-btn:hover {
@@ -301,12 +276,16 @@
 
   @media (max-width: 767px) {
     .dwo-dip-section {
-      padding: 36px 12px;
+      padding: 40px 12px;
     }
 
     .dwo-dip-grid {
       grid-template-columns: repeat(2, 1fr);
       gap: 12px;
+    }
+
+    .dwo-dip-card {
+      border-radius: 8px;
     }
 
     .dwo-dip-image-wrapper {
@@ -350,29 +329,29 @@
       "type": "text",
       "id": "subheading",
       "label": "Subheading",
-      "default": "Shop our active DWO DIP products."
+      "default": "Shop our DWO DIP collection."
     },
     {
       "type": "collection",
       "id": "source_collection",
-      "label": "Source Collection",
+      "label": "Collection",
       "info": "Defaults to the 'DWO DIP' collection (handle: dwo-dip) if left blank."
     },
     {
-      "type": "textarea",
-      "id": "sku_list",
-      "label": "Active SKU List (one per line)",
-      "default": "1620537\n1620536\n1620405\n1620483\n1620540\n1620496\n1620535\n1620539\n1620569\n1620573\n1620514\n1620406\n1620584\n1620583\n1620572\n1620586\n1620570\n1620512\n1620574\n1620585\n1620427\n1620484\n1620510\n1620587\n1620515\n1620464\n1620513\n1620426\n1620545\n1629001\n1620579\n1620546\n1620581\n1620576\n1620577\n1620580\n1620511\n1620425\n1620543\n1620544\n1620582\n1620422\n1620541\n1620571\n1620542\n1620578\n1620424\n1620432\n1620469"
+      "type": "checkbox",
+      "id": "show_collection_btn",
+      "label": "Show 'See All' Button",
+      "default": true
     },
     {
       "type": "text",
       "id": "btn_text",
-      "label": "Optional Button Text"
+      "label": "Custom Button Text (Optional)"
     },
     {
       "type": "url",
       "id": "btn_link",
-      "label": "Optional Button Link"
+      "label": "Custom Button Link (Optional)"
     }
   ],
   "presets": [
