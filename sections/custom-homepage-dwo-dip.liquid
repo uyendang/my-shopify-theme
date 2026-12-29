@@ -14,61 +14,73 @@
       <p class="dwo-dip-subheading">{{ section.settings.subheading }}</p>
     {% endif %}
 
-    <div class="dwo-dip-grid">
-      {% if source_collection != blank and source_collection.products.size > 0 %}
-        {% paginate source_collection.products by 250 %}
-          {% for product in source_collection.products %}
-            <div class="dwo-dip-card" data-product-id="{{ product.id }}">
-              <div class="dwo-dip-card-inner">
-                <a href="{{ product.url }}" class="dwo-dip-card-link">
-                  <div class="dwo-dip-image-wrapper">
-                    {% if product.featured_image != blank %}
-                      <img
-                        src="{{ product.featured_image | image_url: width: 400 }}"
-                        alt="{{ product.title | escape }}"
-                        width="{{ product.featured_image.width }}"
-                        height="{{ product.featured_image.height }}"
-                        loading="lazy"
-                      >
-                    {% else %}
-                      {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
-                    {% endif %}
-                  </div>
+    <div class="dwo-dip-carousel-wrapper">
+      <button type="button" class="dwo-dip-nav-btn prev" aria-label="Previous products">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="15 18 9 12 15 6"></polyline></svg>
+      </button>
 
-                  <div class="dwo-dip-product-info">
-                    <span class="dwo-dip-product-title">{{ product.title }}</span>
+      <div class="dwo-dip-carousel-content">
+        <div class="dwo-dip-grid">
+          {% if source_collection != blank and source_collection.products.size > 0 %}
+            {% paginate source_collection.products by 250 %}
+              {% for product in source_collection.products %}
+                <div class="dwo-dip-card" data-product-id="{{ product.id }}">
+                  <div class="dwo-dip-card-inner">
+                    <a href="{{ product.url }}" class="dwo-dip-card-link">
+                      <div class="dwo-dip-image-wrapper">
+                        {% if product.featured_image != blank %}
+                          <img
+                            src="{{ product.featured_image | image_url: width: 400 }}"
+                            alt="{{ product.title | escape }}"
+                            width="{{ product.featured_image.width }}"
+                            height="{{ product.featured_image.height }}"
+                            loading="lazy"
+                          >
+                        {% else %}
+                          {{ 'product-1' | placeholder_svg_tag: 'placeholder-svg' }}
+                        {% endif %}
+                      </div>
+
+                      <div class="dwo-dip-product-info">
+                        <span class="dwo-dip-product-title">{{ product.title }}</span>
+
+                        {% if customer %}
+                          <span class="dwo-dip-product-price">{{ product.price | money }}</span>
+                        {% endif %}
+                      </div>
+                    </a>
 
                     {% if customer %}
-                      <span class="dwo-dip-product-price">{{ product.price | money }}</span>
+                      <div class="dwo-dip-card-action">
+                        <button
+                          type="button"
+                          class="atc-btn-submit custom-add-btn"
+                          {% if product.available %}
+                            onclick="addToCart(this, '{{ product.selected_or_first_available_variant.id }}', 1)"
+                          {% else %}
+                            disabled
+                          {% endif %}
+                        >
+                          <span class="btn-text">
+                            {% if product.available %}ADD TO CART{% else %}SOLD OUT{% endif %}
+                          </span>
+                          <span class="btn-spinner"></span>
+                        </button>
+                      </div>
                     {% endif %}
                   </div>
-                </a>
+                </div>
+              {% endfor %}
+            {% endpaginate %}
+          {% else %}
+            <p class="dwo-dip-empty-msg">Select a collection with active products in the Theme Editor.</p>
+          {% endif %}
+        </div>
+      </div>
 
-                {% if customer %}
-                  <div class="dwo-dip-card-action">
-                    <button
-                      type="button"
-                      class="atc-btn-submit custom-add-btn"
-                      {% if product.available %}
-                        onclick="addToCart(this, '{{ product.selected_or_first_available_variant.id }}', 1)"
-                      {% else %}
-                        disabled
-                      {% endif %}
-                    >
-                      <span class="btn-text">
-                        {% if product.available %}ADD TO CART{% else %}SOLD OUT{% endif %}
-                      </span>
-                      <span class="btn-spinner"></span>
-                    </button>
-                  </div>
-                {% endif %}
-              </div>
-            </div>
-          {% endfor %}
-        {% endpaginate %}
-      {% else %}
-        <p class="dwo-dip-empty-msg">Select a collection with active products in the Theme Editor.</p>
-      {% endif %}
+      <button type="button" class="dwo-dip-nav-btn next" aria-label="Next products">
+        <svg viewBox="0 0 24 24" width="20" height="20" stroke="currentColor" stroke-width="2.5" fill="none" stroke-linecap="round" stroke-linejoin="round"><polyline points="9 18 15 12 9 6"></polyline></svg>
+      </button>
     </div>
 
     {% if section.settings.btn_link != blank and section.settings.btn_text != blank %}
@@ -126,21 +138,42 @@
   .dwo-dip-subheading {
     font-size: 15px;
     color: #EAD8D6;
-    margin: 0 0 36px 0;
+    margin: 0 0 30px 0;
   }
 
-  /* Centered flex layout so 3 cards or 40 cards always look balanced */
+  /* Carousel Wrapper & Scroll Container */
+  .dwo-dip-carousel-wrapper {
+    position: relative;
+    display: flex;
+    align-items: center;
+    width: 100%;
+  }
+
+  .dwo-dip-carousel-content {
+    width: 100%;
+    overflow-x: auto;
+    scrollbar-width: none;
+    scroll-behavior: smooth;
+    -webkit-overflow-scrolling: touch;
+    padding: 10px 4px 18px 4px;
+  }
+
+  .dwo-dip-carousel-content::-webkit-scrollbar {
+    display: none;
+  }
+
+  /* Horizontal track with safe centering when fewer items exist */
   .dwo-dip-grid {
     display: flex;
-    flex-wrap: wrap;
-    justify-content: center;
+    flex-wrap: nowrap;
+    justify-content: safe center;
     gap: 22px;
     text-align: left;
   }
 
   .dwo-dip-card {
-    flex: 0 1 230px;
-    width: 230px;
+    flex: 0 0 240px;
+    width: 240px;
     background: #ffffff;
     border-radius: 12px;
     overflow: hidden;
@@ -273,7 +306,42 @@
     display: block;
   }
 
+  /* Desktop Nav Arrows (matches Multi-Res Banner Carousel) */
+  .dwo-dip-nav-btn {
+    position: absolute;
+    top: 50%;
+    transform: translateY(-50%);
+    width: 40px;
+    height: 40px;
+    border-radius: 50%;
+    background: #ffffff;
+    border: 1px solid #e5e5e5;
+    color: #121212;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 10;
+    box-shadow: 0 3px 10px rgba(0, 0, 0, 0.14);
+    transition: background 0.2s, opacity 0.2s;
+    opacity: 0;
+    pointer-events: none;
+  }
+
+  .dwo-dip-carousel-wrapper:hover .dwo-dip-nav-btn {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .dwo-dip-nav-btn:hover {
+    background: #fcfcfc;
+  }
+
+  .dwo-dip-nav-btn.prev { left: 4px; }
+  .dwo-dip-nav-btn.next { right: 4px; }
+
   .dwo-dip-empty-msg {
+    width: 100%;
     text-align: center;
     font-size: 14px;
     color: #EAD8D6;
@@ -281,7 +349,7 @@
   }
 
   .dwo-dip-btn-wrapper {
-    margin-top: 34px;
+    margin-top: 28px;
     text-align: center;
   }
 
@@ -303,23 +371,32 @@
     transform: translateY(-2px);
   }
 
+  /* Mobile Responsive: Swipeable Carousel */
   @media (max-width: 767px) {
     .dwo-dip-section {
-      padding: 40px 12px;
+      padding: 40px 10px;
     }
 
     .dwo-dip-heading {
       font-size: 26px;
     }
 
+    .dwo-dip-carousel-content {
+      padding: 6px 4px 14px 4px;
+      scroll-snap-type: x mandatory;
+    }
+
     .dwo-dip-grid {
-      gap: 12px;
+      gap: 14px;
+      padding-right: 12px;
+      justify-content: flex-start;
     }
 
     .dwo-dip-card {
-      flex: 0 0 calc(50% - 6px);
-      width: calc(50% - 6px);
+      flex: 0 0 165px;
+      width: 165px;
       border-radius: 8px;
+      scroll-snap-align: start;
     }
 
     .dwo-dip-image-wrapper {
@@ -346,8 +423,58 @@
       height: 36px;
       font-size: 11px;
     }
+
+    .dwo-dip-nav-btn {
+      display: none !important;
+    }
   }
 </style>
+
+<script>
+  (function() {
+    const initDwoCarousel = () => {
+      const section = document.getElementById('dwo-dip-{{ section.id }}');
+      if (!section) return;
+
+      const wrapper = section.querySelector('.dwo-dip-carousel-wrapper');
+      const content = section.querySelector('.dwo-dip-carousel-content');
+      const prevBtn = section.querySelector('.dwo-dip-nav-btn.prev');
+      const nextBtn = section.querySelector('.dwo-dip-nav-btn.next');
+
+      if (!wrapper || !content || !prevBtn || !nextBtn) return;
+
+      const getScrollAmount = () => {
+        const card = content.querySelector('.dwo-dip-card');
+        return card ? card.offsetWidth + 22 : 262;
+      };
+
+      const updateArrows = () => {
+        const isScrollable = content.scrollWidth > content.clientWidth + 2;
+        if (!isScrollable) {
+          prevBtn.style.display = 'none';
+          nextBtn.style.display = 'none';
+        } else {
+          prevBtn.style.display = 'flex';
+          nextBtn.style.display = 'flex';
+        }
+      };
+
+      nextBtn.addEventListener('click', () => {
+        content.scrollBy({ left: getScrollAmount(), behavior: 'smooth' });
+      });
+
+      prevBtn.addEventListener('click', () => {
+        content.scrollBy({ left: -getScrollAmount(), behavior: 'smooth' });
+      });
+
+      updateArrows();
+      window.addEventListener('resize', updateArrows);
+    };
+
+    document.addEventListener('DOMContentLoaded', initDwoCarousel);
+    document.addEventListener('shopify:section:load', initDwoCarousel);
+  })();
+</script>
 
 {% schema %}
 {
