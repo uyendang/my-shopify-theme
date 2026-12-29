@@ -1115,11 +1115,23 @@
         "description": "Professional prep foundations and top-tier UV devices configured to yield elite clinical adhesion records.",
         "view_all_text": "View All Essentials"
       }
+    },
+    "custom_homepage_dwo_dip_bd6DGk": {
+      "type": "custom-homepage-dwo-dip",
+      "name": "DWO DIP",
+      "settings": {
+        "heading": "DWO DIP",
+        "subheading": "Shop our active DWO DIP products.",
+        "source_collection": "",
+        "btn_text": "",
+        "btn_link": ""
+      }
     }
   },
   "order": [
     "hero_iLBwPd",
     "custom_homepage_how_to_video_gNapxt",
+    "custom_homepage_dwo_dip_bd6DGk",
     "custom_homepage_banner_with_product_carousel_8CzBnT",
     "custom_homepage_bottom_info_banner_ERErDw",
     "product_list_EDUBdR",
